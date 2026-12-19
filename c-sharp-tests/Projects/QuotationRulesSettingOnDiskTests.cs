@@ -217,6 +217,32 @@ internal class QuotationRulesSettingOnDiskTests
         );
     }
 
+    [Test]
+    public void Set_OnlyTheSpacesChangedOnAProjectNeverSetUp_StoresNoMarksAndStaysNotSetUp()
+    {
+        QuotationRules neverSetUp = GetRules() with
+        {
+            Levels = [Level("", "", ""), Level("", "", ""), Level("", "", "")],
+            FirstLevelStored = false,
+            ContinueAt = "",
+        };
+        SaveRules(neverSetUp);
+        Assert.That(SettingsXml(), Does.Not.Contain("<Quotes"));
+
+        SaveRules(neverSetUp with { Spaces = new QuotationSpaces { FirstLevel = "U+00A0" } });
+
+        Assert.That(SettingsXml(), Does.Not.Contain("<Quotes"));
+        Assert.That(
+            new CheckRunner(
+                _sample.Client,
+                new InventoryDataProvider(_sample.Client, _sample.LocalProjects)
+            )
+                .LookUpCheckSetupStatus(s_quotationCheckId, _sample.ProjectId)
+                .Status,
+            Is.EqualTo(CheckSetupStatus.SetupRequired)
+        );
+    }
+
     /// <summary>
     /// Jonah with a no-break space inside every first-level mark, on a project that allows
     /// invisible characters, as the Quotations check checks the spaces only then

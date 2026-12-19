@@ -176,8 +176,8 @@ internal class QuotationRulesSettingOnDiskTests
     }
 
     /// <summary>
-    /// ParatextData rebuilds the quotation information it caches for the Quotations check when the
-    /// marks change but not when only the spaces do, so the save makes it rebuild
+    /// ParatextData rebuilds the quotation information it caches (ScrText.QuotationMarkInfo) when
+    /// the marks change but not when only the spaces do, so the save makes it rebuild
     /// </summary>
     [Test]
     public void Set_OnlyTheFirstLevelsSpaceChanged_TheQuotationInformationCarriesTheNewSpace()
@@ -293,6 +293,9 @@ internal class QuotationRulesSettingOnDiskTests
         );
     }
 
+    /// <summary>
+    /// A Settings.xml change reaches the checks in the background; the next run comes after it
+    /// </summary>
     private static void WaitForSettingsChanged(CheckRunner runner, string projectId) =>
         Assert.That(
             SpinWait.SpinUntil(
@@ -335,14 +338,7 @@ internal class QuotationRulesSettingOnDiskTests
         QuotationRules rules = GetRules();
         SaveRules(WithFirstLevel(rules, rules.Levels[0] with { Close = "»" }));
         Assert.That(Project.Settings.Quotes.EndWithAlt, Is.EqualTo("»"), "the loaded project");
-        // A Settings.xml change reaches the checks in the background; the next run comes after it
-        Assert.That(
-            SpinWait.SpinUntil(
-                () => runner.CheckCache.GetCheck(s_quotationCheckId, projectId).SettingsChanged,
-                TimeSpan.FromSeconds(10)
-            ),
-            Is.True
-        );
+        WaitForSettingsChanged(runner, projectId);
 
         Assert.That(
             RunQuotations(runner, projectId, jonah).Count,

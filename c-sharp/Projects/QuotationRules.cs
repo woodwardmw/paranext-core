@@ -194,12 +194,13 @@ public sealed record QuotationRules
         settings.QuoteFirstLevelSpace = Spaces.FirstLevel;
         settings.QuoteSecondLevelSpace = Spaces.SecondLevel;
         settings.QuoteThirdLevelSpace = Spaces.ThirdLevel;
-        // Workaround until ParatextData does it itself: it rebuilds the quotation information it
-        // caches (ScrText.QuotationMarkInfo) when the marks change, but not when only the spaces
-        // do, so that information would keep the old spaces. The Quotations check itself uses the
-        // new spaces on its next run either way. Setting the stored marks to null and back makes
-        // ParatextData rebuild it, and stores the marks as they were. Where no marks are stored,
-        // nothing is set, so a project never set up stays that way.
+        // TODO: workaround until ParatextData does it itself. It rebuilds the quotation information
+        // it caches (ScrText.QuotationMarkInfo) when the marks, continuing marks or options change,
+        // but not when only the spaces do, so that information would keep the old spaces. The
+        // Quotations check itself uses the new spaces on its next run either way. Setting the
+        // stored marks to null and back makes ParatextData rebuild it, and stores the marks as
+        // they were. Where no marks are stored, nothing is set, so a project never set up stays
+        // that way.
         string? marks = settings.GetSetting(Setting.Quotes);
         if (!string.IsNullOrEmpty(marks))
         {

@@ -197,6 +197,92 @@ internal class QuotationRulesSettingOnDiskTests
         Assert.That(Project.QuotationMarkInfo.QuoteWhitespace, Is.EqualTo("U+00A0"));
     }
 
+    /// <summary>
+    /// Making ParatextData rebuild its quotation information stores nothing of its own: the
+    /// marks stay as and where they were, and only the space changes
+    /// </summary>
+    [Test]
+    public void Set_OnlyTheFirstLevelsSpaceChanged_SettingsXmlChangesOnlyInThatSpace()
+    {
+        QuotationRules rules = GetRules();
+        SaveRules(rules with { Spaces = new QuotationSpaces { FirstLevel = "U+00A0" } });
+        string before = SettingsXml();
+        Assert.That(before, Does.Contain("<QuoteFirstLevelSpace>U+00A0</QuoteFirstLevelSpace>"));
+        // The sample stores its marks just before the second level's
+        Assert.That(before, Does.Match(@"<Quotes>“ ”</Quotes>\s*<InnerQuotes>"));
+
+        SaveRules(rules with { Spaces = new QuotationSpaces { FirstLevel = "U+202F" } });
+
+        Assert.That(
+            SettingsXml(),
+            Is.EqualTo(
+                before.Replace(
+                    "<QuoteFirstLevelSpace>U+00A0</QuoteFirstLevelSpace>",
+                    "<QuoteFirstLevelSpace>U+202F</QuoteFirstLevelSpace>"
+                )
+            )
+        );
+    }
+
+    /// <summary>
+    /// Jonah with a no-break space inside every first-level mark, on a project that allows
+    /// invisible characters, as the Quotations check checks the spaces only then
+    /// </summary>
+    private void UseNoBreakSpacesInsideJonahsFirstLevelMarks()
+    {
+        string jonah = Path.Join(_sample.ProjectFolder, "32JONengWEBUS.SFM");
+        File.WriteAllText(
+            jonah,
+            File.ReadAllText(jonah).Replace("“", "“\u00A0").Replace("”", "\u00A0”")
+        );
+        string settingsXml = Path.Join(_sample.ProjectFolder, "Settings.xml");
+        File.WriteAllText(
+            settingsXml,
+            SettingsXml()
+                .Replace(
+                    "</ScriptureText>",
+                    "  <AllowInvisibleChars>T</AllowInvisibleChars>\n</ScriptureText>"
+                )
+        );
+        Project.Reload();
+    }
+
+    [Test]
+    public void Set_OnlyTheFirstLevelsSpaceChanged_TheNextQuotationsRunUsesTheNewSpace()
+    {
+        const int jonah = 32;
+        UseNoBreakSpacesInsideJonahsFirstLevelMarks();
+        string projectId = _sample.ProjectId;
+        var runner = new CheckRunner(
+            _sample.Client,
+            new InventoryDataProvider(_sample.Client, _sample.LocalProjects)
+        );
+        QuotationRules rules = GetRules();
+        SaveRules(rules with { Spaces = new QuotationSpaces { FirstLevel = "U+202F" } });
+        // Every first-level mark has a no-break space beside it where a narrow one is expected
+        Assert.That(
+            RunQuotations(runner, projectId, jonah).Select(result => result.MessageFormatString),
+            Has.Some.Contains("Expected whitespace [U+202F]")
+        );
+
+        SaveRules(rules with { Spaces = new QuotationSpaces { FirstLevel = "U+00A0" } });
+        WaitForSettingsChanged(runner, projectId);
+
+        Assert.That(
+            RunQuotations(runner, projectId, jonah).Select(result => result.MessageFormatString),
+            Has.None.Contains("whitespace")
+        );
+    }
+
+    private static void WaitForSettingsChanged(CheckRunner runner, string projectId) =>
+        Assert.That(
+            SpinWait.SpinUntil(
+                () => runner.CheckCache.GetCheck(s_quotationCheckId, projectId).SettingsChanged,
+                TimeSpan.FromSeconds(10)
+            ),
+            Is.True
+        );
+
     /// <summary>Runs the Quotations check over a book and returns its results</summary>
     private static List<CheckRunResult> RunQuotations(
         CheckRunner runner,

@@ -182,6 +182,21 @@ internal class QuotationRulesSettingOnDiskTests
         });
     }
 
+    /// <summary>
+    /// ParatextData rebuilds the quotation information it caches for the Quotations check when the
+    /// marks change but not when only the spaces do, so the save makes it rebuild
+    /// </summary>
+    [Test]
+    public void Set_OnlyTheFirstLevelsSpaceChanged_TheQuotationInformationCarriesTheNewSpace()
+    {
+        QuotationRules rules = GetRules();
+        Assert.That(Project.QuotationMarkInfo.QuoteWhitespace, Is.Not.EqualTo("U+00A0"));
+
+        SaveRules(rules with { Spaces = new QuotationSpaces { FirstLevel = "U+00A0" } });
+
+        Assert.That(Project.QuotationMarkInfo.QuoteWhitespace, Is.EqualTo("U+00A0"));
+    }
+
     /// <summary>Runs the Quotations check over a book and returns its results</summary>
     private static List<CheckRunResult> RunQuotations(
         CheckRunner runner,

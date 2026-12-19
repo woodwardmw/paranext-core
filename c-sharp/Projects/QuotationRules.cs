@@ -191,12 +191,19 @@ public sealed record QuotationRules
         settings.ContinueAt = ContinueAt;
         settings.QuoteClosesAllQuoteLevels = ClosesAllLevels;
         settings.VerboseQuotes = ListAllMarksNearErrors;
-        // TODO: ParatextData rebuilds the quotation information it caches for the Quotations
-        // check when the marks, continuing marks or options change, but not when only the spaces
-        // do, so after such a save the check keeps the old spaces until something else changes
         settings.QuoteFirstLevelSpace = Spaces.FirstLevel;
         settings.QuoteSecondLevelSpace = Spaces.SecondLevel;
         settings.QuoteThirdLevelSpace = Spaces.ThirdLevel;
+        // Workaround until ParatextData does it itself: it rebuilds the quotation information it
+        // caches for the Quotations check when the marks change, but not when only the spaces do.
+        // Setting the stored marks to null and back makes it rebuild, and stores them as they were.
+        // A project that stores no marks has nothing cached to rebuild, and stays not set up.
+        string? marks = settings.GetSetting(Setting.Quotes);
+        if (!string.IsNullOrEmpty(marks))
+        {
+            settings.SetSetting(Setting.Quotes, null);
+            settings.SetSetting(Setting.Quotes, marks);
+        }
         settings.QuotationTypesOption = QuotationTypes.Option;
         settings.ExpectedQuoteTypes = isCustom
             ? string.Join(TypeSeparator, QuotationTypes.Expected)

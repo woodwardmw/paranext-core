@@ -95,6 +95,13 @@ public sealed class ProjectSettingsNames
     public const string PB_NONREPEATABLE_WORDS = "platformScripture.nonRepeatableWords";
     public const string PT_NONREPEATABLE_WORDS = "NonRepeatableWords";
 
+    // The marker and punctuation inventories' item lists have no Paratext name mapped, so they are
+    // stored under these names
+    public const string PB_VALID_MARKERS = "platformScripture.validMarkers";
+    public const string PB_INVALID_MARKERS = "platformScripture.invalidMarkers";
+    public const string PB_VALID_PUNCTUATION = "platformScripture.validPunctuation";
+    public const string PB_INVALID_PUNCTUATION = "platformScripture.invalidPunctuation";
+
     /// <summary>
     /// Content of the character class for base (word-forming) characters, derived from
     /// CharacterCategorizer.BaseCharacterRegex. This is a computed, read-only setting — it
@@ -359,5 +366,32 @@ public sealed class ProjectSettingsNames
     public static bool IsProjectMetadataDisplaySetting(string ptSettingName)
     {
         return s_projectMetadataDisplaySettings.Contains(ptSettingName);
+    }
+
+    /// <summary>
+    /// The settings that hold an inventory's valid and invalid items, as core's inventory windows
+    /// write them, by the name they are stored under. Writing one changes an item's status, so the
+    /// project setting setter refuses it from the same users <c>setInventoryItemStatus</c> refuses.
+    /// </summary>
+    private static readonly HashSet<string> s_inventoryStatusSettings =
+    [
+        PT_VALID_CHARACTERS,
+        PT_INVALID_CHARACTERS,
+        PT_REPEATABLE_WORDS,
+        PT_NONREPEATABLE_WORDS,
+        PB_VALID_MARKERS,
+        PB_INVALID_MARKERS,
+        PB_VALID_PUNCTUATION,
+        PB_INVALID_PUNCTUATION,
+    ];
+
+    /// <summary>
+    /// Whether <paramref name="storedSettingName"/> (the name a setting is stored under: its
+    /// Paratext name where one is mapped) holds an inventory's valid or invalid items (see
+    /// <see cref="s_inventoryStatusSettings"/>).
+    /// </summary>
+    public static bool IsInventoryStatusSetting(string storedSettingName)
+    {
+        return s_inventoryStatusSettings.Contains(storedSettingName);
     }
 }

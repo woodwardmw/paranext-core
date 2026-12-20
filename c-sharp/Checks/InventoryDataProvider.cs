@@ -348,6 +348,13 @@ internal sealed class InventoryDataProvider(
         ScrText scrText = GetOpenableProject(selector.ProjectId);
         ArgumentException.ThrowIfNullOrEmpty(selector.InventoryId);
 
+        // Options change what every member's checks find, so the roles that may not change the
+        // project may not change them either. Stricter than Paratext 9, which checks no role here.
+        if (!scrText.Permissions.HaveRoleNotObserver)
+            throw new InvalidOperationException(
+                $"Observers and users with no role on this project can't change an inventory's options (projectId: {selector.ProjectId}, inventoryId: {selector.InventoryId})"
+            );
+
         var inventory = InventoryFactory.CreateInventory(
             selector.InventoryId,
             new ChecksDataSource(scrText)

@@ -41,7 +41,10 @@ vi.mock('@papi/frontend/react', () => ({
       ]),
     ),
   ],
-  useProjectData: () => ({ MarkerNames: () => [[], vi.fn()] }),
+  useProjectData: () => ({
+    MarkerNames: () => [[], vi.fn()],
+    CanUserChangeInventoryStatus: () => [true, vi.fn(), false],
+  }),
   useProjectSetting: () => ['', vi.fn()],
   useLocalizedProjectTitle: mockUseLocalizedProjectTitle,
   useData: () => ({ LocalizedStrings: () => [{}, vi.fn(), false] }),

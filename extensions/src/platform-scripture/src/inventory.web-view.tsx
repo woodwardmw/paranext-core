@@ -36,6 +36,8 @@ import { useProjectOpenBlockedMessage } from './hooks/use-project-open-blocked-m
 
 /** Shown in place of "No results." while an automatic sync keeps the inventory from loading */
 const WAITING_FOR_SYNC_KEY = '%webView_inventory_waitingForSync%';
+/** Says why the status buttons are disabled for a user who may not change a status */
+const STATUS_READ_ONLY_KEY = '%webView_inventory_status_readOnly%';
 
 const VALID_ITEMS_DEFAULT = '';
 const INVALID_ITEMS_DEFAULT = '';
@@ -217,7 +219,7 @@ global.webViewComponent = function InventoryWebView({
   // Resolve the shared inventory strings plus the rendered type's table-header strings (lifted out
   // of the per-type components so they no longer import `@papi`).
   const [localizedStrings] = useLocalizedStrings(
-    useMemo(() => [...INVENTORY_STRING_KEYS, WAITING_FOR_SYNC_KEY], []),
+    useMemo(() => [...INVENTORY_STRING_KEYS, WAITING_FOR_SYNC_KEY, STATUS_READ_ONLY_KEY], []),
   );
   const [typeStrings] = useLocalizedStrings(useMemo(() => [...typeStringKeys], [typeStringKeys]));
 
@@ -317,6 +319,27 @@ global.webViewComponent = function InventoryWebView({
     }
     return invalidItemsPossiblyError;
   }, [invalidItemsPossiblyError]);
+
+  // As in Paratext 9, only an Administrator or a Translator changes a status here. The
+  // subscription follows a role change, such as one a Send/Receive brings, without reopening. Until
+  // the read arrives, and if it fails, the statuses show read-only: core accepts a Consultant's
+  // write, so the window is what keeps a Consultant to reading.
+  const [canChangeStatusPossiblyError] = useProjectData(
+    'platformScripture.scriptureEditPermissions',
+    projectId ?? undefined,
+  ).CanUserChangeInventoryStatus(undefined, false);
+
+  const canChangeStatus = useMemo(() => {
+    if (isPlatformError(canChangeStatusPossiblyError)) {
+      logger.warn(
+        `Error getting whether the user may change inventory status: ${getErrorMessage(canChangeStatusPossiblyError)}`,
+      );
+      return false;
+    }
+    return canChangeStatusPossiblyError;
+  }, [canChangeStatusPossiblyError]);
+
+  const readOnlyReason = canChangeStatus ? undefined : localizedStrings[STATUS_READ_ONLY_KEY];
 
   const approvedItems = useMemo(() => validItems.split(' '), [validItems]);
   const unapprovedItems = useMemo(() => invalidItems.split(' '), [invalidItems]);
@@ -421,6 +444,7 @@ global.webViewComponent = function InventoryWebView({
     onApprovedItemsChange: handleApprovedItemsChange,
     unapprovedItems,
     onUnapprovedItemsChange: handleUnapprovedItemsChange,
+    readOnlyReason,
     scope,
     onScopeChange: setScope,
     areInventoryItemsLoading,

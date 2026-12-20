@@ -2669,6 +2669,10 @@ declare module 'platform-scripture' {
      * `undefined` will reset that option to its default value. If `optionName` is not provided,
      * then all option values for the inventory are set based on the array of `InventoryOptionValue`
      * objects passed.
+     *
+     * Setting throws for an Observer or a user with no role on the project, and writes nothing.
+     * Administrators, Translators and Consultants may set options. A window that offers the options
+     * should offer them only when `canUserEditScripture` is true, which follows the same rule.
      */
     InventoryOptionValues: DataProviderDataType<
       InventoryOptionValuesSelector,

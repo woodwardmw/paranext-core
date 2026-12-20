@@ -318,3 +318,20 @@ describe.each(TEXT_CHANGED_TOAST_KEYS)('text-changed toast %s', (key) => {
     placeholders.forEach((placeholder) => expect(metadata[key]?.notes).toContain(placeholder));
   });
 });
+
+/** The tooltip that says why an inventory shows its items' statuses read-only */
+const INVENTORY_STATUS_READ_ONLY_STRING_KEYS = ['%webView_inventory_status_readOnly%'];
+
+describe.each(INVENTORY_STATUS_READ_ONLY_STRING_KEYS)('inventory read-only status %s', (key) => {
+  it('has an English string', () => {
+    expect(localizedStrings.en[key]).toBeTruthy();
+  });
+
+  it('has a Spanish string', () => {
+    expect(localizedStrings.es[key]).toBeTruthy();
+  });
+
+  it('Spanish string differs from English', () => {
+    expect(localizedStrings.es[key]).not.toBe(localizedStrings.en[key]);
+  });
+});

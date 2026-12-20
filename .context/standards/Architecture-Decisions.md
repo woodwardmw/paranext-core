@@ -15543,6 +15543,17 @@ and the rename lands with the `ProjectSelector` migration (PT-4549). Both names 
   role, so a Consultant or an Observer can still change a status there. That needs a follow-up.
   Subscribers to the data type refresh when the project data provider announces a full project
   update; a Send/Receive that changes roles must announce one.
+- **Amended 2026-12-19 (the follow-up):** core's inventory windows now subscribe to
+  `CanUserChangeInventoryStatus` and, when it is false, while it loads, or if it can't be read,
+  show the statuses with the status buttons disabled and a tooltip saying why
+  (`inventoryStatusColumn`'s `readOnlyReason`). `setSetting` refuses a write of an inventory's
+  valid or invalid item setting from an Observer or a user with no role, with the same check as
+  `setInventoryItemStatus`, so no caller gets round the window; a Consultant's write still saves.
+  `setInventoryOptionValues` refuses the same users, which is stricter than Paratext 9, where
+  anyone can change an inventory's options: options change what every member's checks find.
+  Consultants keep options, and a window that offers them reads `canUserEditScripture`, which
+  follows the same rule. Editability (`platform.isEditable`, `TransliterationWithEncoder`) is not
+  yet part of the windows' check.
 
 ## adr-z-index-ordering-invariants: The z-index scale is defined by ordering invariants, pinned by tests — not by the individual numbers
 

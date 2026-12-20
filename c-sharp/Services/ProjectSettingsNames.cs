@@ -95,12 +95,14 @@ public sealed class ProjectSettingsNames
     public const string PB_NONREPEATABLE_WORDS = "platformScripture.nonRepeatableWords";
     public const string PT_NONREPEATABLE_WORDS = "NonRepeatableWords";
 
-    // The marker and punctuation inventories' item lists have no Paratext name mapped, so they are
-    // stored under these names
-    public const string PB_VALID_MARKERS = "platformScripture.validMarkers";
-    public const string PB_INVALID_MARKERS = "platformScripture.invalidMarkers";
+    // The punctuation inventory's item lists as core's window writes them. No Paratext name is
+    // mapped to them, so they are stored under these names.
     public const string PB_VALID_PUNCTUATION = "platformScripture.validPunctuation";
     public const string PB_INVALID_PUNCTUATION = "platformScripture.invalidPunctuation";
+
+    // Paratext's own names for the punctuation inventory's item lists
+    public const string PT_VALID_PUNCTUATION = "ValidPunctuation";
+    public const string PT_INVALID_PUNCTUATION = "InvalidPunctuation";
 
     /// <summary>
     /// Content of the character class for base (word-forming) characters, derived from
@@ -378,9 +380,10 @@ public sealed class ProjectSettingsNames
     }
 
     /// <summary>
-    /// The settings that hold an inventory's valid and invalid items, as core's inventory windows
-    /// write them, by the name they are stored under. Writing one changes an item's status, so the
-    /// project setting setter refuses it from the same users <c>setInventoryItemStatus</c> refuses.
+    /// The settings that hold an inventory's valid and invalid items, by the name they are stored
+    /// under: the names core's inventory windows write, and Paratext's own names for them. Writing
+    /// one changes an item's status, so the project setting setter refuses it from the same users
+    /// <c>setInventoryItemStatus</c> refuses.
     /// </summary>
     private static readonly HashSet<string> s_inventoryStatusSettings =
     [
@@ -388,10 +391,10 @@ public sealed class ProjectSettingsNames
         PT_INVALID_CHARACTERS,
         PT_REPEATABLE_WORDS,
         PT_NONREPEATABLE_WORDS,
-        PB_VALID_MARKERS,
-        PB_INVALID_MARKERS,
         PB_VALID_PUNCTUATION,
         PB_INVALID_PUNCTUATION,
+        PT_VALID_PUNCTUATION,
+        PT_INVALID_PUNCTUATION,
     ];
 
     /// <summary>

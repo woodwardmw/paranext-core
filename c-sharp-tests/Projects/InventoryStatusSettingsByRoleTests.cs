@@ -15,8 +15,8 @@ namespace TestParanextDataProvider.Projects;
 internal class InventoryStatusSettingsByRoleTests
 {
     /// <summary>
-    /// The names core's inventory windows write, and the Paratext names the project data provider
-    /// maps some of them to, which <c>setSetting</c> also takes
+    /// The names core's inventory windows write, and Paratext's own names for the same lists, which
+    /// <c>setSetting</c> also takes
     /// </summary>
     private static readonly string[] s_inventoryStatusSettings =
     [
@@ -24,14 +24,14 @@ internal class InventoryStatusSettingsByRoleTests
         "platformScripture.invalidCharacters",
         "platformScripture.repeatableWords",
         "platformScripture.nonRepeatableWords",
-        "platformScripture.validMarkers",
-        "platformScripture.invalidMarkers",
         "platformScripture.validPunctuation",
         "platformScripture.invalidPunctuation",
         "ValidCharacters",
         "InvalidCharacters",
         "RepeatableWords",
         "NonRepeatableWords",
+        "ValidPunctuation",
+        "InvalidPunctuation",
     ];
 
     [Test]

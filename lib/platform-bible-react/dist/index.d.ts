@@ -1864,10 +1864,13 @@ export declare const inventoryCountColumn: (countLabel: string) => ColumnDef<Inv
  * @param onApprovedItemsChange Callback function that stores the updated list of approved items
  * @param unapprovedItems Array of unapproved items, typically as defined in `Settings.xml`
  * @param onUnapprovedItemsChange Callback function that stores the updated list of unapproved items
+ * @param readOnlyReason Localized text saying why the user can't change a status. When given, the
+ *   status buttons still show each item's status but are disabled, and this text shows when the
+ *   user points at or focuses them
  * @returns Column that shows the status buttons for the related inventory item. The button for the
  *   current status of the item is selected
  */
-export declare const inventoryStatusColumn: (statusLabel: string, approvedItems: string[], onApprovedItemsChange: (items: string[]) => void, unapprovedItems: string[], onUnapprovedItemsChange: (items: string[]) => void) => ColumnDef<InventoryTableData>;
+export declare const inventoryStatusColumn: (statusLabel: string, approvedItems: string[], onApprovedItemsChange: (items: string[]) => void, unapprovedItems: string[], onUnapprovedItemsChange: (items: string[]) => void, readOnlyReason?: string) => ColumnDef<InventoryTableData>;
 /**
  * Callback function that is invoked when a user selects a menu item. Receives the full
  * `MenuItemContainingCommand` object as an argument.

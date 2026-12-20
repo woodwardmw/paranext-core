@@ -351,7 +351,7 @@ global.webViewComponent = function InventoryWebView({
   // what keeps a Consultant to reading. An inventory without statuses reads none of this.
   const [canChangeStatusPossiblyError] = useProjectData(
     'platformScripture.scriptureEditPermissions',
-    projectId ?? undefined,
+    statusSettings ? (projectId ?? undefined) : undefined,
   ).CanUserChangeInventoryStatus(undefined, false);
 
   const canChangeStatus = useMemo(() => {

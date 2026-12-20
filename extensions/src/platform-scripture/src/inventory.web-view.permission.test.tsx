@@ -4,10 +4,13 @@ import type { WebViewProps } from '@papi/core';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { permission, projectSettings, ITEMS } = vi.hoisted(() => {
+const { permission, projectSettings, permissionReads, ITEMS } = vi.hoisted(() => {
   // The project settings that have arrived, by name. One that hasn't reads the web view's default.
   const settings: Record<string, unknown> = {};
+  // The project each permission read subscribed to
+  const reads: (string | undefined)[] = [];
   return {
+    permissionReads: reads,
     // What the CanUserChangeInventoryStatus subscription has delivered so far. `undefined` while
     // it loads, when the hook returns the default the web view passes it.
     permission: { value: undefined as unknown, isLoading: false },
@@ -28,14 +31,13 @@ vi.mock('@papi/frontend', () => ({
 
 vi.mock('@papi/frontend/react', () => ({
   useLocalizedStrings: (keys: string[]) => [Object.fromEntries(keys.map((key) => [key, key]))],
-  useProjectData: (projectInterface: string) =>
+  useProjectData: (projectInterface: string, projectId: string | undefined) =>
     projectInterface === 'platformScripture.scriptureEditPermissions'
       ? {
-          CanUserChangeInventoryStatus: (_selector: undefined, defaultValue: boolean) => [
-            permission.value ?? defaultValue,
-            vi.fn(),
-            permission.isLoading,
-          ],
+          CanUserChangeInventoryStatus: (_selector: undefined, defaultValue: boolean) => {
+            permissionReads.push(projectId);
+            return [permission.value ?? defaultValue, vi.fn(), permission.isLoading];
+          },
         }
       : { MarkerNames: () => [[], vi.fn()] },
   useProjectSetting: (_projectId: string | undefined, key: string, defaultValue: unknown) => [
@@ -57,7 +59,7 @@ vi.mock('./hooks/use-inventory', () => ({
   }),
 }));
 
-function inventory() {
+function inventory(webViewType = 'platformScripture.characterInventory') {
   // Import after the mocks: the web view assigns itself to global.webViewComponent
   const InventoryWebView = global.webViewComponent;
   return (
@@ -68,7 +70,7 @@ function inventory() {
         ...({
           projectId: 'P1',
           useWebViewState: (key: string, defaultValue: unknown) => [
-            key === 'webViewType' ? 'platformScripture.characterInventory' : defaultValue,
+            key === 'webViewType' ? webViewType : defaultValue,
             vi.fn(),
           ],
           useWebViewScrollGroupScrRef: () => [{ book: 'GEN', chapterNum: 1, verseNum: 1 }, vi.fn()],
@@ -88,6 +90,7 @@ describe('inventory web view by who may change a status', () => {
   beforeEach(async () => {
     permission.value = undefined;
     permission.isLoading = false;
+    permissionReads.length = 0;
     Object.keys(projectSettings).forEach((key) => delete projectSettings[key]);
     projectSettings['platform.isEditable'] = true;
     projectSettings['platformScripture.paratextProjectType'] = 'Standard';
@@ -174,5 +177,11 @@ describe('inventory web view by who may change a status', () => {
 
     expect(screen.getByLabelText(READ_ONLY_KEY)).toBeInTheDocument();
     expect(screen.queryByLabelText(NOT_EDITABLE_KEY)).not.toBeInTheDocument();
+  });
+
+  it('reads no permission for the markers inventory, which has no statuses', () => {
+    render(inventory('platformScripture.markersInventory'));
+
+    expect(permissionReads.filter((projectId) => projectId === 'P1')).toEqual([]);
   });
 });

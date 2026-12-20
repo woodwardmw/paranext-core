@@ -382,11 +382,12 @@ public sealed class ProjectSettingsNames
     /// <summary>
     /// The settings an inventory saves, by the name they are stored under: its items' statuses
     /// (verse and non-verse lists, by Paratext's names and by the names core's inventory windows
-    /// write; a Study Bible Additions project's own lists add a suffix) and its options. Writing one changes what an inventory's check finds, so the project
-    /// setting setter refuses it from the users <c>setInventoryItemStatus</c> and
-    /// <c>setInventoryOptionValues</c> refuse. The inventories don't expose these names, so they
-    /// are listed here; <c>InventoryStatusListsGatedTests</c> watches what every inventory writes
-    /// and fails when one of them isn't listed.
+    /// write; a Study Bible Additions project's own lists add a suffix) and its options. Writing
+    /// one changes what an inventory's check finds, so the project setting setter refuses it from
+    /// the users <c>setInventoryItemStatus</c> and <c>setInventoryOptionValues</c> refuse. The
+    /// inventories don't expose these names, so they are listed here;
+    /// <c>InventoryStatusListsGatedTests</c> watches what every inventory writes and fails when one
+    /// of them isn't listed.
     /// </summary>
     private static readonly HashSet<string> s_inventorySettings =
     [

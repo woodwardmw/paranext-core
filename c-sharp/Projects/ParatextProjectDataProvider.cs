@@ -2244,14 +2244,15 @@ internal class ParatextProjectDataProvider : ProjectDataProvider
                 $"Only project administrators may write '{settingName}'."
             );
 
-        // An inventory's valid and invalid items hold its items' statuses, so the same users
-        // setInventoryItemStatus refuses may not write them here either. A Consultant still saves.
+        // An inventory's settings hold its items' statuses and its options, so the users
+        // setInventoryItemStatus and setInventoryOptionValues refuse may not write them here
+        // either. A Consultant still saves.
         if (
-            ProjectSettingsNames.IsInventoryStatusSetting(paratextSettingName)
+            ProjectSettingsNames.IsInventorySetting(paratextSettingName)
             && !scrText.Permissions.HaveRoleNotObserver
         )
             throw new InvalidOperationException(
-                $"Observers and users with no role on this project can't change an inventory item's status ('{settingName}')."
+                $"Observers and users with no role on this project can't change an inventory's item statuses or options ('{settingName}')."
             );
 
         // Paratext changes a registered project's names only through the registry, never locally.

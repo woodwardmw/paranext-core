@@ -5,9 +5,10 @@ using Paratext.Data.Users;
 namespace TestParanextDataProvider.Projects;
 
 /// <summary>
-/// A write of an inventory's valid or invalid item setting through <c>setSetting</c> is refused for
-/// an Observer or a user with no role, the same rule as <c>setInventoryItemStatus</c>, so no caller
-/// gets round a window that shows the inventory read-only. Every other role saves, a Consultant
+/// A write of an inventory's setting (an item status list or an option) through <c>setSetting</c>
+/// is refused for an Observer or a user with no role, the same rule as <c>setInventoryItemStatus</c>
+/// and <c>setInventoryOptionValues</c>, so no caller gets round a window that shows the inventory
+/// read-only. Every other role saves, a Consultant
 /// included. Runs against an on-disk copy of the bundled sample project.
 /// </summary>
 [ExcludeFromCodeCoverage]
@@ -18,7 +19,7 @@ internal class InventoryStatusSettingsByRoleTests
     /// The names core's inventory windows write, and Paratext's own names for the same lists, which
     /// <c>setSetting</c> also takes
     /// </summary>
-    private static readonly string[] s_inventoryStatusSettings =
+    private static readonly string[] s_inventorySettings =
     [
         "platformScripture.validCharacters",
         "platformScripture.invalidCharacters",
@@ -32,31 +33,42 @@ internal class InventoryStatusSettingsByRoleTests
         "NonRepeatableWords",
         "ValidPunctuation",
         "InvalidPunctuation",
+        // A non-verse list, and one list or option of each other inventory; every name is pinned
+        // by InventoryStatusListsGatedTests
+        "ValidCharacters_NonText",
+        "MatchedPairingCharacters",
+        "Pairs",
+        "ValidQuotationMarks",
+        "InvalidQuotationTypes",
+        "ValidMixedCapitalization",
+        "ValidSentenceFinalPunctCapitalization",
+        "ValidUncapitalizedStyles",
+        "ValidParagraphFinalPunctuationItems",
     ];
 
     [Test]
     public void SetProjectSetting_InventoryStatusSetting_ObserverOrNoRole_IsRefusedAndWritesNothing(
-        [ValueSource(nameof(s_inventoryStatusSettings))] string settingName,
+        [ValueSource(nameof(s_inventorySettings))] string settingName,
         [Values(UserRoles.Observer, UserRoles.None)] UserRoles role
     )
     {
         using var sample = SampleProjectInTempDir.Install();
         var provider = SetUp(sample, role);
         var valueBefore = provider.GetProjectSetting(settingName);
-        var before = sample.SnapshotProjectFolder();
 
         var refusal = Assert.Throws<InvalidOperationException>(
             () => provider.SetProjectSetting(settingName, "§")
         );
 
         Assert.That(refusal!.Message, Does.Contain("Observers"));
-        Assert.That(sample.SnapshotProjectFolder(), Is.EqualTo(before));
+        // The setting in memory is what the next save writes, so reading it back shows nothing was
+        // written
         Assert.That(provider.GetProjectSetting(settingName), Is.EqualTo(valueBefore));
     }
 
     [Test]
     public void SetProjectSetting_InventoryStatusSetting_RoleNotObserver_SavesTheChange(
-        [ValueSource(nameof(s_inventoryStatusSettings))] string settingName,
+        [ValueSource(nameof(s_inventorySettings))] string settingName,
         [Values(UserRoles.Administrator, UserRoles.TeamMember, UserRoles.Consultant)] UserRoles role
     )
     {

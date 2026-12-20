@@ -15606,13 +15606,15 @@ and the rename lands with the `ProjectSelector` migration (PT-4549). Both names 
   Unless the read is true and the project is editable or a transliteration made with an encoder,
   as in Paratext 9, they show the statuses with the status buttons disabled and a tooltip saying
   why (`inventoryStatusColumn`'s `readOnlyReason`). The same holds while a read loads or if one
-  can't be read. `setSetting` refuses a write of an inventory's
-  valid or invalid item setting from an Observer or a user with no role, with the same check as
-  `setInventoryItemStatus`, so no caller gets round the window; a Consultant's write still saves.
-  `setInventoryOptionValues` refuses the same users, which is stricter than Paratext 9, where
-  anyone can change an inventory's options: options change what every member's checks find.
-  Consultants keep options, and a window that offers them reads `canUserEditScripture`, which
-  follows the same rule.
+  can't be read. `setInventoryOptionValues` refuses the users `setInventoryItemStatus` refuses,
+  which is stricter than Paratext 9, where anyone can change an inventory's options: options
+  change what every member's checks find. Consultants keep options, and a window that offers them
+  reads `canUserEditScripture`, which follows the same rule. `setSetting` refuses those users a
+  write of any setting an inventory saves (every inventory's verse and non-verse status lists,
+  the names core's windows write for them, and its options), so no caller gets round the window or
+  the two inventory setters; a Consultant's write still saves. The inventories don't expose those
+  setting names, so `ProjectSettingsNames` lists them, and a test that watches what
+  `setInventoryItemStatus` writes for every inventory fails when one isn't listed.
 
 ## adr-z-index-ordering-invariants: The z-index scale is defined by ordering invariants, pinned by tests — not by the individual numbers
 

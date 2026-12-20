@@ -319,8 +319,11 @@ describe.each(TEXT_CHANGED_TOAST_KEYS)('text-changed toast %s', (key) => {
   });
 });
 
-/** The tooltip that says why an inventory shows its items' statuses read-only */
-const INVENTORY_STATUS_READ_ONLY_STRING_KEYS = ['%webView_inventory_status_readOnly%'];
+/** The tooltips that say why an inventory shows its items' statuses read-only */
+const INVENTORY_STATUS_READ_ONLY_STRING_KEYS = [
+  '%webView_inventory_status_projectNotEditable%',
+  '%webView_inventory_status_readOnly%',
+];
 
 describe.each(INVENTORY_STATUS_READ_ONLY_STRING_KEYS)('inventory read-only status %s', (key) => {
   it('has an English string', () => {

@@ -286,11 +286,17 @@ describe('inventory statuses', () => {
     await import('./inventory.web-view');
   });
 
-  /** The project settings the web view read for project P1, by name */
+  /**
+   * The project settings the web view read for project P1, by name, leaving out the two it reads to
+   * tell whether the project's statuses may be changed
+   */
   function settingsReadForProject(): string[] {
     return mockUseProjectSetting.mock.calls
       .filter(([projectId]) => projectId === 'P1')
-      .map(([, key]) => key);
+      .map(([, key]) => key)
+      .filter(
+        (key) => key !== 'platform.isEditable' && key !== 'platformScripture.paratextProjectType',
+      );
   }
 
   it.each(STATUS_SETTINGS)(

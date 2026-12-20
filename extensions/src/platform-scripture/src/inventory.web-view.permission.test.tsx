@@ -4,15 +4,21 @@ import type { WebViewProps } from '@papi/core';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { permission, ITEMS } = vi.hoisted(() => ({
-  // What the CanUserChangeInventoryStatus subscription has delivered so far. `undefined` while
-  // it loads, when the hook returns the default the web view passes it.
-  permission: { value: undefined as unknown, isLoading: false },
-  // Stable, as the real hook's state is: the web view resets its occurrences on every new list
-  ITEMS: [{ key: 'a', count: 2 }],
-}));
+const { permission, projectSettings, ITEMS } = vi.hoisted(() => {
+  // The project settings that have arrived, by name. One that hasn't reads the web view's default.
+  const settings: Record<string, unknown> = {};
+  return {
+    // What the CanUserChangeInventoryStatus subscription has delivered so far. `undefined` while
+    // it loads, when the hook returns the default the web view passes it.
+    permission: { value: undefined as unknown, isLoading: false },
+    projectSettings: settings,
+    // Stable, as the real hook's state is: the web view resets its occurrences on every new list
+    ITEMS: [{ key: 'a', count: 2 }],
+  };
+});
 
 const READ_ONLY_KEY = '%webView_inventory_status_readOnly%';
+const NOT_EDITABLE_KEY = '%webView_inventory_status_projectNotEditable%';
 
 vi.mock('@papi/frontend', () => ({
   default: {},
@@ -32,7 +38,10 @@ vi.mock('@papi/frontend/react', () => ({
           ],
         }
       : { MarkerNames: () => [[], vi.fn()] },
-  useProjectSetting: () => ['', vi.fn()],
+  useProjectSetting: (_projectId: string | undefined, key: string, defaultValue: unknown) => [
+    key in projectSettings ? projectSettings[key] : defaultValue,
+    vi.fn(),
+  ],
   useLocalizedProjectTitle: vi.fn(),
   useData: () => ({ LocalizedStrings: () => [{}, vi.fn(), false] }),
 }));
@@ -79,6 +88,9 @@ describe('inventory web view by who may change a status', () => {
   beforeEach(async () => {
     permission.value = undefined;
     permission.isLoading = false;
+    Object.keys(projectSettings).forEach((key) => delete projectSettings[key]);
+    projectSettings['platform.isEditable'] = true;
+    projectSettings['platformScripture.paratextProjectType'] = 'Standard';
     await import('./inventory.web-view');
   });
 
@@ -128,5 +140,39 @@ describe('inventory web view by who may change a status', () => {
     permission.value = true;
     rerender(inventory());
     statusButtons().forEach((button) => expect(button).toBeEnabled());
+  });
+
+  it('shows the statuses read-only, saying why, in a project that is not editable', () => {
+    permission.value = true;
+    projectSettings['platform.isEditable'] = false;
+    render(inventory());
+
+    statusButtons().forEach((button) => expect(button).toBeDisabled());
+    expect(screen.getByLabelText(NOT_EDITABLE_KEY)).toBeInTheDocument();
+  });
+
+  it('lets the user change a status in a transliteration made with an encoder, editable or not', () => {
+    permission.value = true;
+    projectSettings['platform.isEditable'] = false;
+    projectSettings['platformScripture.paratextProjectType'] = 'TransliterationWithEncoder';
+    render(inventory());
+
+    statusButtons().forEach((button) => expect(button).toBeEnabled());
+  });
+
+  it('shows the statuses read-only while whether the project is editable loads', () => {
+    permission.value = true;
+    delete projectSettings['platform.isEditable'];
+    render(inventory());
+
+    statusButtons().forEach((button) => expect(button).toBeDisabled());
+  });
+
+  it('gives the role as the reason when the project is editable but the user may not change a status', () => {
+    permission.value = false;
+    render(inventory());
+
+    expect(screen.getByLabelText(READ_ONLY_KEY)).toBeInTheDocument();
+    expect(screen.queryByLabelText(NOT_EDITABLE_KEY)).not.toBeInTheDocument();
   });
 });

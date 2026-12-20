@@ -1,4 +1,5 @@
 import { ColumnDef, SortDirection } from '@/components/advanced/data-table/data-table.component';
+import { DisabledActionTooltip } from '@/components/basics/disabled-action-tooltip.component';
 import { ToggleGroup, ToggleGroupItem } from '@/components/shadcn-ui/toggle-group';
 import {
   Tooltip,
@@ -170,6 +171,9 @@ const statusChangeHandler = (
  * @param onApprovedItemsChange Callback function that stores the updated list of approved items
  * @param unapprovedItems Array of unapproved items, typically as defined in `Settings.xml`
  * @param onUnapprovedItemsChange Callback function that stores the updated list of unapproved items
+ * @param readOnlyReason Localized text saying why the user can't change a status. When given, the
+ *   status buttons still show each item's status but are disabled, and this text shows when the
+ *   user points at or focuses them
  * @returns Column that shows the status buttons for the related inventory item. The button for the
  *   current status of the item is selected
  */
@@ -179,6 +183,7 @@ export const inventoryStatusColumn = (
   onApprovedItemsChange: (items: string[]) => void,
   unapprovedItems: string[],
   onUnapprovedItemsChange: (items: string[]) => void,
+  readOnlyReason?: string,
 ): ColumnDef<InventoryTableData> => {
   return {
     accessorKey: 'status',
@@ -186,63 +191,78 @@ export const inventoryStatusColumn = (
     cell: ({ row }) => {
       const status: Status = row.getValue('status');
       const item: string = row.getValue('item');
+      const statusButtons = (
+        <ToggleGroup
+          value={status}
+          variant="outline"
+          type="single"
+          className="tw:gap-0"
+          disabled={readOnlyReason !== undefined}
+        >
+          <ToggleGroupItem
+            onClick={(event) => {
+              event.stopPropagation();
+              statusChangeHandler(
+                [item],
+                'approved',
+                approvedItems,
+                onApprovedItemsChange,
+                unapprovedItems,
+                onUnapprovedItemsChange,
+              );
+            }}
+            value="approved"
+            className="tw:rounded-e-none tw:border-e-0"
+          >
+            <CircleCheckIcon />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            onClick={(event) => {
+              event.stopPropagation();
+              statusChangeHandler(
+                [item],
+                'unapproved',
+                approvedItems,
+                onApprovedItemsChange,
+                unapprovedItems,
+                onUnapprovedItemsChange,
+              );
+            }}
+            value="unapproved"
+            className="tw:rounded-none"
+          >
+            <CircleXIcon />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            onClick={(event) => {
+              event.stopPropagation();
+              statusChangeHandler(
+                [item],
+                'unknown',
+                approvedItems,
+                onApprovedItemsChange,
+                unapprovedItems,
+                onUnapprovedItemsChange,
+              );
+            }}
+            value="unknown"
+            className="tw:rounded-s-none tw:border-s-0"
+          >
+            <CircleHelpIcon />
+          </ToggleGroupItem>
+        </ToggleGroup>
+      );
       return (
         // Center the status buttons in the cell to match the centered status column header (the
         // ToggleGroup would otherwise sit left-aligned).
         <div className="tw:flex tw:justify-center">
-          <ToggleGroup value={status} variant="outline" type="single" className="tw:gap-0">
-            <ToggleGroupItem
-              onClick={(event) => {
-                event.stopPropagation();
-                statusChangeHandler(
-                  [item],
-                  'approved',
-                  approvedItems,
-                  onApprovedItemsChange,
-                  unapprovedItems,
-                  onUnapprovedItemsChange,
-                );
-              }}
-              value="approved"
-              className="tw:rounded-e-none tw:border-e-0"
-            >
-              <CircleCheckIcon />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              onClick={(event) => {
-                event.stopPropagation();
-                statusChangeHandler(
-                  [item],
-                  'unapproved',
-                  approvedItems,
-                  onApprovedItemsChange,
-                  unapprovedItems,
-                  onUnapprovedItemsChange,
-                );
-              }}
-              value="unapproved"
-              className="tw:rounded-none"
-            >
-              <CircleXIcon />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              onClick={(event) => {
-                event.stopPropagation();
-                statusChangeHandler(
-                  [item],
-                  'unknown',
-                  approvedItems,
-                  onApprovedItemsChange,
-                  unapprovedItems,
-                  onUnapprovedItemsChange,
-                );
-              }}
-              value="unknown"
-              className="tw:rounded-s-none tw:border-s-0"
-            >
-              <CircleHelpIcon />
-            </ToggleGroupItem>
-          </ToggleGroup>
+          {readOnlyReason === undefined ? (
+            statusButtons
+          ) : (
+            <DisabledActionTooltip disabled tooltipText={readOnlyReason}>
+              {statusButtons}
+            </DisabledActionTooltip>
+          )}
         </div>
       );
     },

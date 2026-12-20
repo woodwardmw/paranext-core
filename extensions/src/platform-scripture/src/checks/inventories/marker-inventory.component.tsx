@@ -47,6 +47,8 @@ function getDescription(markerDescriptions: string[], marker: string): string | 
  * @param onApprovedItemsChange Callback function that stores the updated list of approved items
  * @param unapprovedItems Array of unapproved items, typically as defined in `Settings.xml`
  * @param onUnapprovedItemsChange Callback function that stores the updated list of unapproved items
+ * @param readOnlyReason Localized text saying why the user can't change a status; when given, the
+ *   status buttons are disabled
  * @returns An array of columns that can be passed into the inventory component
  */
 const createColumns = (
@@ -60,6 +62,7 @@ const createColumns = (
   onApprovedItemsChange: (items: string[]) => void,
   unapprovedItems: string[],
   onUnapprovedItemsChange: (items: string[]) => void,
+  readOnlyReason: string | undefined,
 ): ColumnDef<InventoryTableData>[] => [
   zoomableInventoryItemColumn(itemLabel),
   inventoryCountColumn(countLabel),
@@ -78,6 +81,7 @@ const createColumns = (
     onApprovedItemsChange,
     unapprovedItems,
     onUnapprovedItemsChange,
+    readOnlyReason,
   ),
 ];
 
@@ -100,6 +104,11 @@ type MarkerInventoryProps = {
   onApprovedItemsChange: (items: string[]) => void;
   unapprovedItems: string[];
   onUnapprovedItemsChange: (items: string[]) => void;
+  /**
+   * Localized text saying why the user can't change an item's status. When given, the inventory
+   * shows each item's status but the status buttons are disabled.
+   */
+  readOnlyReason?: string;
   scope: Scope;
   onScopeChange: (scope: Scope) => void;
   areInventoryItemsLoading: boolean;
@@ -116,6 +125,7 @@ export function MarkerInventory({
   onApprovedItemsChange,
   unapprovedItems,
   onUnapprovedItemsChange,
+  readOnlyReason,
   scope,
   onScopeChange,
   areInventoryItemsLoading,
@@ -171,6 +181,7 @@ export function MarkerInventory({
         onApprovedItemsChange,
         unapprovedItems,
         onUnapprovedItemsChange,
+        readOnlyReason,
       ),
     [
       itemLabel,
@@ -183,6 +194,7 @@ export function MarkerInventory({
       onApprovedItemsChange,
       unapprovedItems,
       onUnapprovedItemsChange,
+      readOnlyReason,
     ],
   );
 

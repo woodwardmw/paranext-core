@@ -15610,8 +15610,10 @@ and the rename lands with the `ProjectSelector` migration (PT-4549). Both names 
   which is stricter than Paratext 9, where anyone can change an inventory's options: options
   change what every member's checks find. Consultants keep options, and a window that offers them
   reads `canUserEditScripture`, which follows the same rule. `setSetting` refuses those users a
-  write of any setting an inventory saves (every inventory's verse and non-verse status lists,
-  the names core's windows write for them, and its options), so no caller gets round the window or
+  write of any setting an inventory saves (every inventory's verse and non-verse status lists, a
+  Study Bible Additions project's own copies of them, the names core's windows write for them,
+  and its options, including the switches that list combinations or sequences), so no caller gets
+  round the window or
   the two inventory setters; a Consultant's write still saves. The inventories don't expose those
   setting names, so `ProjectSettingsNames` lists them, and a test that watches what
   `setInventoryItemStatus` writes for every inventory fails when one isn't listed.

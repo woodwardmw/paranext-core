@@ -1,15 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using Paranext.DataProvider.Projects;
+using Paratext.Data;
+using Paratext.Data.ProjectSettingsAccess;
 using Paratext.Data.Users;
 
 namespace TestParanextDataProvider.Projects;
 
 /// <summary>
 /// A write of an inventory's setting (an item status list or an option) through <c>setSetting</c>
-/// is refused for an Observer or a user with no role, the same rule as <c>setInventoryItemStatus</c>
-/// and <c>setInventoryOptionValues</c>, so no caller gets round a window that shows the inventory
-/// read-only. Every other role saves, a Consultant
-/// included. Runs against an on-disk copy of the bundled sample project.
+/// is refused for an Observer or a user with no role, the same rule as
+/// <c>setInventoryItemStatus</c> and <c>setInventoryOptionValues</c>, so no caller gets round a
+/// window that shows the inventory read-only. Every other role saves, a Consultant included. Runs
+/// against an on-disk copy of the bundled sample project.
 /// </summary>
 [ExcludeFromCodeCoverage]
 [TestFixture]
@@ -44,6 +46,24 @@ internal class InventoryStatusSettingsByRoleTests
         "ValidSentenceFinalPunctCapitalization",
         "ValidUncapitalizedStyles",
         "ValidParagraphFinalPunctuationItems",
+        // The switches that make an inventory list combinations or sequences, which change what an
+        // item is
+        "AdvancedView",
+        "CharacterAdvancedView",
+    ];
+
+    /// <summary>
+    /// The lists a Study Bible Additions project keeps of its own, one for each inventory list
+    /// </summary>
+    private static readonly string[] s_studyBibleLists =
+    [
+        "ValidCharacters_StudyBible",
+        "InvalidCharacters_StudyBible",
+        "RepeatableWords_StudyBible",
+        "ValidPunctuation_StudyBible",
+        "MatchedPairingCharacters_StudyBible",
+        "ValidQuotationMarks_StudyBible",
+        "InvalidParagraphFinalPunctuationItems_StudyBible",
     ];
 
     [Test]
@@ -67,6 +87,46 @@ internal class InventoryStatusSettingsByRoleTests
     }
 
     [Test]
+    public void SetProjectSetting_StudyBibleList_ObserverOrNoRole_IsRefused(
+        [ValueSource(nameof(s_studyBibleLists))] string settingName,
+        [Values(UserRoles.Observer, UserRoles.None)] UserRoles role
+    )
+    {
+        using var sample = SampleProjectInTempDir.Install();
+        var provider = SetUp(sample, role, isStudyBibleAdditions: true);
+        var valueBefore = provider.GetProjectSetting(settingName);
+
+        var refusal = Assert.Throws<InvalidOperationException>(
+            () => provider.SetProjectSetting(settingName, "§")
+        );
+
+        Assert.That(refusal!.Message, Does.Contain("Observers"));
+        Assert.That(provider.GetProjectSetting(settingName), Is.EqualTo(valueBefore));
+    }
+
+    [Test]
+    public void SetProjectSetting_StudyBibleList_Consultant_SavesTheChange(
+        [ValueSource(nameof(s_studyBibleLists))] string settingName
+    )
+    {
+        using var sample = SampleProjectInTempDir.Install();
+        var provider = SetUp(sample, UserRoles.Consultant, isStudyBibleAdditions: true);
+
+        Assert.That(provider.SetProjectSetting(settingName, "§"), Is.True);
+        Assert.That(provider.GetProjectSetting(settingName), Is.EqualTo("§"));
+    }
+
+    [TestCase("ValidCharactersX_StudyBible")]
+    [TestCase("_StudyBible")]
+    public void SetProjectSetting_StudyBibleSuffixOnAnotherName_IsNotGated(string settingName)
+    {
+        using var sample = SampleProjectInTempDir.Install();
+        var provider = SetUp(sample, UserRoles.Observer);
+
+        Assert.That(provider.SetProjectSetting(settingName, "§"), Is.True);
+    }
+
+    [Test]
     public void SetProjectSetting_InventoryStatusSetting_RoleNotObserver_SavesTheChange(
         [ValueSource(nameof(s_inventorySettings))] string settingName,
         [Values(UserRoles.Administrator, UserRoles.TeamMember, UserRoles.Consultant)] UserRoles role
@@ -81,7 +141,18 @@ internal class InventoryStatusSettingsByRoleTests
         Assert.That(provider.GetProjectSetting(settingName), Is.EqualTo("§"));
     }
 
-    private static ParatextProjectDataProvider SetUp(SampleProjectInTempDir sample, UserRoles role)
+    /// <summary>Makes the sample project a Study Bible Additions project</summary>
+    private static void MakeStudyBibleAdditions() =>
+        SampleProjectInTempDir.Project.Settings.TranslationInfo = new TranslationInformation(
+            ProjectType.StudyBibleAdditions,
+            "PlaceholderBase"
+        );
+
+    private static ParatextProjectDataProvider SetUp(
+        SampleProjectInTempDir sample,
+        UserRoles role,
+        bool isStudyBibleAdditions = false
+    )
     {
         sample
             .Client.RegisterRequestHandlerAsync(
@@ -97,6 +168,10 @@ internal class InventoryStatusSettingsByRoleTests
                 new Func<string, object?>(_ => "")
             )
             .Wait();
+        // Before the role: changing the project's type saves it, which reads its (absent) users
+        // list again and so drops a role given in memory
+        if (isStudyBibleAdditions)
+            MakeStudyBibleAdditions();
         var permissions = SampleProjectInTempDir.Project.Permissions;
         permissions.CreateFirstAdminUser();
         permissions.ChangeUserRole(RegistrationInfo.DefaultUser.Name, role);

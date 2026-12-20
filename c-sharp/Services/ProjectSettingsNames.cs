@@ -382,7 +382,7 @@ public sealed class ProjectSettingsNames
     /// <summary>
     /// The settings an inventory saves, by the name they are stored under: its items' statuses
     /// (verse and non-verse lists, by Paratext's names and by the names core's inventory windows
-    /// write) and its options. Writing one changes what an inventory's check finds, so the project
+    /// write; a Study Bible Additions project's own lists add a suffix) and its options. Writing one changes what an inventory's check finds, so the project
     /// setting setter refuses it from the users <c>setInventoryItemStatus</c> and
     /// <c>setInventoryOptionValues</c> refuse. The inventories don't expose these names, so they
     /// are listed here; <c>InventoryStatusListsGatedTests</c> watches what every inventory writes
@@ -445,15 +445,28 @@ public sealed class ProjectSettingsNames
         "MarkersCheckedForFinalPunctuation",
         "MarkersSkippedForFinalPunctuation",
         "MarkersStartingNewSentencesForFinalPunctuation",
+        // The switches that make an inventory list combinations (Characters) or sequences
+        // (Punctuation), which change what an item is
+        "AdvancedView",
+        "CharacterAdvancedView",
     ];
+
+    /// <summary>
+    /// The suffix a Study Bible Additions project adds to an inventory list's name for the list it
+    /// keeps of its own
+    /// </summary>
+    private const string STUDY_BIBLE_LIST_SUFFIX = "_StudyBible";
 
     /// <summary>
     /// Whether <paramref name="storedSettingName"/> (the name a setting is stored under: its
     /// Paratext name where one is mapped) is one an inventory saves (see
-    /// <see cref="s_inventorySettings"/>).
+    /// <see cref="s_inventorySettings"/>), or a Study Bible Additions project's own copy of one.
     /// </summary>
     public static bool IsInventorySetting(string storedSettingName)
     {
-        return s_inventorySettings.Contains(storedSettingName);
+        if (s_inventorySettings.Contains(storedSettingName))
+            return true;
+        return storedSettingName.EndsWith(STUDY_BIBLE_LIST_SUFFIX, StringComparison.Ordinal)
+            && s_inventorySettings.Contains(storedSettingName[..^STUDY_BIBLE_LIST_SUFFIX.Length]);
     }
 }
